@@ -208,7 +208,7 @@
     "provision": []
   },
   "device_type": "pico-rp2040",
-  "protocol_version": "1.1.0",
+  "protocol_version": "0.1.0",
   "capability_version": "1.0",
   "firmware_version": "1.1.0",
   "notes": "Pins 23 and 24 are not broken out on the standard Pico board.\nPin 25 drives the onboard LED.\n",
