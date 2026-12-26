@@ -143,8 +143,8 @@ class TestFrameDecoder:
         decoder = FrameDecoder()
         results = decoder.feed(f1 + f2)
         assert len(results) == 2
-        assert results[0][0] == 1
-        assert results[1][0] == 2
+        assert results[0].seq == 1
+        assert results[1].seq == 2
 
     def test_crc_mismatch_rejected(self):
         """A corrupted frame should not produce a result."""
@@ -176,7 +176,7 @@ class TestFrameDecoder:
         decoder = FrameDecoder()
         results = decoder.feed(b"\x00\xFF\x42" + frame)
         assert len(results) == 1
-        assert results[0][0] == 1
+        assert results[0].seq == 1
 
     def test_empty_payload_frame(self):
         """A frame with zero-length payload should decode correctly."""

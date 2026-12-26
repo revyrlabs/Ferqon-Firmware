@@ -7,7 +7,7 @@ This document outlines the planned direction for Ferqon Firmware. It is
 a living document — items may be reprioritized based on community feedback
 and contributor interest.
 
-## Current State (v1.1.0)
+## Current State (v1.2.0)
 
 - Serial protocol with CRC-16/CCITT-FALSE framing
 - Command dispatcher with sealed source allowlist

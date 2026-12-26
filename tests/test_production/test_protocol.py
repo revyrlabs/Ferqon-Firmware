@@ -78,7 +78,7 @@ class TestFrameEncoding:
 
     def test_encode_payload_too_large(self):
         """Payload exceeding max should raise ValueError."""
-        with pytest.raises(ValueError, match="Payload too large"):
+        with pytest.raises(ValueError, match="payload too large"):
             encode_frame(seq=1, cmd_id=1, payload=b"\x00" * (MAX_PAYLOAD_BYTES + 1))
 
     def test_crc_correctness(self):
