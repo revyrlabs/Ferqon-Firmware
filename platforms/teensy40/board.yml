@@ -74,7 +74,7 @@ network:
 
 # Versioning
 device_type: "teensy40"
-protocol_version: "1.1.0"
+protocol_version: "0.1.0"
 capability_version: "1.0"
 firmware_version: "1.1.0"
 

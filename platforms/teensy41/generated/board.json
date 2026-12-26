@@ -272,7 +272,7 @@
     "provision": []
   },
   "device_type": "teensy41",
-  "protocol_version": "1.1.0",
+  "protocol_version": "0.1.0",
   "capability_version": "1.0",
   "firmware_version": "1.1.0",
   "notes": "Teensy 4.1 with expanded GPIO and flash memory.\nUses UART RX ISR strategy for serial handling.\n",

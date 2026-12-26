@@ -150,7 +150,7 @@
     ]
   },
   "device_type": "esp32-devkit",
-  "protocol_version": "1.1.0",
+  "protocol_version": "0.1.0",
   "capability_version": "1.0",
   "firmware_version": "1.1.0",
   "notes": "Standard ESP32 DevKit configuration.\nWiFi and OTA support available.\n",
