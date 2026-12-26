@@ -10,7 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-26
+
 ### Fixed
+- Resolved committed merge-conflict markers in the protocol SSOT and aligned generated protocol metadata
+- Fixed ESP32/ESP32-S3 Arduino entry-point linkage while preserving extern-C linkage where required
 - `tools/DRIVER_DEVELOPMENT.md` rewritten with correct `ferqon_driver_t` API
   signature, correct SSOT paths (`protocol/ssot/commands.json` +
   `tools/gen_protocol.py`), and correct error code constants
@@ -34,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   on all production boards)
 
 ### Added
+- `tools/merge_esp_image.py` for packaging bootloader, partition-table, and application segments into flashable ESP images
 - `.clang-format` for C/C++ style enforcement
 - `SUPPORT.md`, `GOVERNANCE.md`, `ROADMAP.md`, `CITATION.cff`
 - Emulator round-trip test (`tests/test_production/test_emulator_roundtrip.py`)
@@ -95,6 +100,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Serial protocol with CRC-16/CCITT-FALSE framing
 - Native unit tests (Unity framework)
 
-[Unreleased]: https://github.com/revyrlabs/Ferqon-Firmware/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/revyrlabs/Ferqon-Firmware/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/revyrlabs/Ferqon-Firmware/releases/tag/v1.2.0
 [1.1.0]: https://github.com/revyrlabs/Ferqon-Firmware/releases/tag/v1.1.0
 [1.0.0]: https://github.com/revyrlabs/Ferqon-Firmware/releases/tag/v1.0.0

@@ -68,7 +68,7 @@ network:
 device_type: "pico-rp2040"
 protocol_version: "0.1.0"
 capability_version: "1.0"
-firmware_version: "1.1.0"
+firmware_version: "1.2.0"
 
 # Human notes (appear in docs, not in headers)
 notes: |

@@ -152,7 +152,7 @@
   "device_type": "esp32-devkit",
   "protocol_version": "0.1.0",
   "capability_version": "1.0",
-  "firmware_version": "1.1.0",
+  "firmware_version": "1.2.0",
   "notes": "Standard ESP32 DevKit configuration.\nWiFi and OTA support available.\n",
   "_license": "Apache-2.0",
   "_copyright": "SPDX-FileCopyrightText: Copyright (c) 2026 Revyr Labs"

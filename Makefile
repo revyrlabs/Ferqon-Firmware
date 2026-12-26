@@ -133,6 +133,8 @@ SIL_BIN       := $(SIL_BUILD_DIR)/ferqon_sil
 SIL_CXX       := g++
 SIL_PORT      ?= 3333
 
+FERQON_FW_VERSION := $(shell sed -n 's/^firmware_version[[:space:]]*=[[:space:]]*\([^[:space:]#]*\).*/\1/p' platformio.ini | head -1)
+
 # Native compiler flags.  -Isil must come before the system include path so that
 # firmware source files pick up the shim Arduino.h instead of the real Arduino.
 # -Werror makes the build treat every warning as an error.
@@ -140,7 +142,7 @@ SIL_CXXFLAGS := \
 	-std=gnu++17 -Wall -Wextra -Werror \
 	-Isrc -Isil -Igenerated -Iplatforms/pico/generated \
 	-DFERQON_BOARD_NATIVE -DFERQON_HAS_SERIAL1 \
-	'-DFERQON_FW_VERSION="1.1.0"' \
+	'-DFERQON_FW_VERSION="$(FERQON_FW_VERSION)"' \
 	-pthread -D_GNU_SOURCE
 
 SIL_LDFLAGS := -pthread

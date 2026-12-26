@@ -64,7 +64,7 @@ network:
 device_type: "esp8266-nodemcu"
 protocol_version: "0.1.0"
 capability_version: "1.0"
-firmware_version: "1.1.0"
+firmware_version: "1.2.0"
 
 notes: |
   ESP8266 (NodeMCU / Wemos D1 Mini).

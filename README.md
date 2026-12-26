@@ -6,8 +6,8 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![CI: Native Tests](https://img.shields.io/github/actions/workflow/status/revyrlabs/Ferqon-Firmware/native-tests.yml?label=native%20tests)](https://github.com/revyrlabs/Ferqon-Firmware/actions/workflows/native-tests.yml)
 [![CI: Lint](https://img.shields.io/github/actions/workflow/status/revyrlabs/Ferqon-Firmware/lint.yml?label=lint)](https://github.com/revyrlabs/Ferqon-Firmware/actions/workflows/lint.yml)
-[![Protocol Version](https://img.shields.io/badge/protocol-1.1.0-green.svg)](docs/protocol.md)
-[![Firmware Version](https://img.shields.io/badge/firmware-1.1.0-green.svg)](CHANGELOG.md)
+[![Protocol Version](https://img.shields.io/badge/protocol-0.1.0-green.svg)](docs/protocol.md)
+[![Firmware Version](https://img.shields.io/badge/firmware-1.2.0-green.svg)](CHANGELOG.md)
 
 Portable, Apache-2.0 licensed firmware for the Ferqon real-time interaction node. Supports multiple MCU platforms (RP2040, ESP32, Teensy) with a portable core and board-specific configuration via generated capability headers.
 

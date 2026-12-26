@@ -214,7 +214,7 @@
   "device_type": "teensy40",
   "protocol_version": "0.1.0",
   "capability_version": "1.0",
-  "firmware_version": "1.1.0",
+  "firmware_version": "1.2.0",
   "notes": "Teensy 4.0 with high-performance ARM Cortex-M7.\nUses UART RX ISR strategy for serial handling.\n",
   "_license": "Apache-2.0",
   "_copyright": "SPDX-FileCopyrightText: Copyright (c) 2026 Revyr Labs"
