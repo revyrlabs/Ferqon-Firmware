@@ -61,11 +61,16 @@
 #define FERQON_CMD_PULSE_MEASURE       22
 #define FERQON_CMD_SET_DEBUG_LEVEL     23
 #define FERQON_CMD_REBOOT_BOOTLOADER   24
+#define FERQON_CMD_JITTER_CLOCK        25
+#define FERQON_CMD_GLITCH_PULSE        26
+#define FERQON_CMD_NOISE_INJECT        27
+#define FERQON_CMD_PWM_DEGRADED        28
+#define FERQON_CMD_UART_CORRUPT        29
 
 /* ------------------------------------------------ Dispatcher sizing */
-#define FERQON_MAX_COMMAND_ID           24
-#define FERQON_COMMAND_ID_COUNT         25
-#define FERQON_MAX_DRIVERS              12
+#define FERQON_MAX_COMMAND_ID           29
+#define FERQON_COMMAND_ID_COUNT         30
+#define FERQON_MAX_DRIVERS              13
 
 /* --------------------------------------- Driver command masks (from SSOT) */
 /* One bit per command id handled by the named driver.                    */
@@ -79,11 +84,12 @@
 #define FERQON_DRIVER_CMD_MASK_DRIVER_CALL     ((uint64_t)1 << FERQON_CMD_DRIVER_CALL)
 #define FERQON_DRIVER_CMD_MASK_DRIVER_INFO     ((uint64_t)1 << FERQON_CMD_DRIVER_INFO)
 #define FERQON_DRIVER_CMD_MASK_ECHO            ((uint64_t)1 << FERQON_CMD_ECHO)
+#define FERQON_DRIVER_CMD_MASK_FAULT           (((uint64_t)1 << FERQON_CMD_JITTER_CLOCK) | ((uint64_t)1 << FERQON_CMD_GLITCH_PULSE) | ((uint64_t)1 << FERQON_CMD_NOISE_INJECT) | ((uint64_t)1 << FERQON_CMD_PWM_DEGRADED))
 #define FERQON_DRIVER_CMD_MASK_GPIO            (((uint64_t)1 << FERQON_CMD_PIN_MODE) | ((uint64_t)1 << FERQON_CMD_GPIO_READ) | ((uint64_t)1 << FERQON_CMD_GPIO_WRITE))
 #define FERQON_DRIVER_CMD_MASK_PING            ((uint64_t)1 << FERQON_CMD_PING)
 #define FERQON_DRIVER_CMD_MASK_PULSE           ((uint64_t)1 << FERQON_CMD_PULSE_MEASURE)
 #define FERQON_DRIVER_CMD_MASK_RESET           (((uint64_t)1 << FERQON_CMD_RESET) | ((uint64_t)1 << FERQON_CMD_REBOOT_BOOTLOADER))
-#define FERQON_DRIVER_CMD_MASK_UART            (((uint64_t)1 << FERQON_CMD_UART_SEND) | ((uint64_t)1 << FERQON_CMD_UART_EXPECT))
+#define FERQON_DRIVER_CMD_MASK_UART            (((uint64_t)1 << FERQON_CMD_UART_SEND) | ((uint64_t)1 << FERQON_CMD_UART_EXPECT) | ((uint64_t)1 << FERQON_CMD_UART_CORRUPT))
 
 /* ------------------------------------------- Driver / method name strings */
 /* These match the SSOT so firmware string compares do not drift from the   */
@@ -94,12 +100,17 @@
 #define FERQON_DRIVER_METHOD_HIL_ADC_READ             "adc_read"
 #define FERQON_DRIVER_METHOD_HIL_ENTER                "enter"
 #define FERQON_DRIVER_METHOD_HIL_EXIT                 "exit"
+#define FERQON_DRIVER_METHOD_HIL_GLITCH_PULSE         "glitch_pulse"
 #define FERQON_DRIVER_METHOD_HIL_IO_CONFIGURE         "io_configure"
 #define FERQON_DRIVER_METHOD_HIL_IO_EXPECT            "io_expect"
 #define FERQON_DRIVER_METHOD_HIL_IO_GET               "io_get"
 #define FERQON_DRIVER_METHOD_HIL_IO_SET               "io_set"
+#define FERQON_DRIVER_METHOD_HIL_JITTER_CLOCK         "jitter_clock"
+#define FERQON_DRIVER_METHOD_HIL_NOISE_INJECT         "noise_inject"
 #define FERQON_DRIVER_METHOD_HIL_PULSE_MEASURE        "pulse_measure"
+#define FERQON_DRIVER_METHOD_HIL_PWM_DEGRADED         "pwm_degraded"
 #define FERQON_DRIVER_METHOD_HIL_SET_MODE             "set_mode"
+#define FERQON_DRIVER_METHOD_HIL_UART_CORRUPT         "uart_corrupt"
 #define FERQON_DRIVER_METHOD_HIL_UART_EXPECT          "uart_expect"
 #define FERQON_DRIVER_METHOD_HIL_UART_SEND            "uart_send"
 
@@ -112,12 +123,17 @@
     X(ADC_READ, hil_not_implemented) \
     X(ENTER, hil_enter) \
     X(EXIT, hil_exit) \
+    X(GLITCH_PULSE, hil_not_implemented) \
     X(IO_CONFIGURE, hil_io_configure) \
     X(IO_EXPECT, hil_io_expect) \
     X(IO_GET, hil_io_get) \
     X(IO_SET, hil_io_set) \
+    X(JITTER_CLOCK, hil_not_implemented) \
+    X(NOISE_INJECT, hil_not_implemented) \
     X(PULSE_MEASURE, hil_not_implemented) \
+    X(PWM_DEGRADED, hil_not_implemented) \
     X(SET_MODE, hil_set_mode) \
+    X(UART_CORRUPT, hil_not_implemented) \
     X(UART_EXPECT, hil_uart_expect) \
     X(UART_SEND, hil_uart_send)
 
