@@ -276,6 +276,56 @@
               "max_us": "u32_le"
             }
           },
+          "jitter_clock": {
+            "native_cmd": "jitter_clock",
+            "firmware_implemented": false,
+            "arg_map": {
+              "pin": "u8",
+              "base_period_us": "u32_le",
+              "min_period_us": "u32_le",
+              "max_period_us": "u32_le",
+              "cycles": "u16_le"
+            }
+          },
+          "glitch_pulse": {
+            "native_cmd": "glitch_pulse",
+            "firmware_implemented": false,
+            "arg_map": {
+              "pin": "u8",
+              "pulse_width_us": "u32_le",
+              "trigger_mode": "u8",
+              "trigger_value": "u32_le"
+            }
+          },
+          "noise_inject": {
+            "native_cmd": "noise_inject",
+            "firmware_implemented": false,
+            "arg_map": {
+              "pin": "u8",
+              "duration_ms": "u32_le",
+              "edge_density_permille": "u16_le"
+            }
+          },
+          "pwm_degraded": {
+            "native_cmd": "pwm_degraded",
+            "firmware_implemented": false,
+            "arg_map": {
+              "pin": "u8",
+              "base_freq_hz": "u32_le",
+              "min_duty_percent": "u8",
+              "max_duty_percent": "u8",
+              "randomization_mode": "u8",
+              "duration_ms": "u32_le"
+            }
+          },
+          "uart_corrupt": {
+            "native_cmd": "uart_corrupt",
+            "firmware_implemented": false,
+            "arg_map": {
+              "corruption_mode": "u8",
+              "data": "bytes"
+            }
+          },
           "set_mode": {
             "description": "Set HIL mode. ECHO mode enables internal UART loopback so uart_send data is also placed in the RX buffer for uart_expect to find without physical wiring.",
             "arg_map": {
@@ -522,6 +572,151 @@
           "description": "Measured pulse width in microseconds"
         }
       ]
+    },
+    "jitter_clock": {
+      "id": 25,
+      "driver": "fault",
+      "firmware_implemented": false,
+      "description": "Generate a clock with per-cycle period jitter for fault-injection tests",
+      "params": [
+        {
+          "name": "pin",
+          "type": "u8",
+          "description": "Output pin number"
+        },
+        {
+          "name": "base_period_us",
+          "type": "u32_le",
+          "description": "Nominal clock period in microseconds"
+        },
+        {
+          "name": "min_period_us",
+          "type": "u32_le",
+          "description": "Minimum jittered period in microseconds"
+        },
+        {
+          "name": "max_period_us",
+          "type": "u32_le",
+          "description": "Maximum jittered period in microseconds"
+        },
+        {
+          "name": "cycles",
+          "type": "u16_le",
+          "description": "Number of clock cycles to generate"
+        }
+      ],
+      "response": []
+    },
+    "glitch_pulse": {
+      "id": 26,
+      "driver": "fault",
+      "firmware_implemented": false,
+      "description": "Inject a narrow glitch pulse on a pin",
+      "params": [
+        {
+          "name": "pin",
+          "type": "u8",
+          "description": "Output pin number"
+        },
+        {
+          "name": "pulse_width_us",
+          "type": "u32_le",
+          "description": "Glitch pulse width in microseconds"
+        },
+        {
+          "name": "trigger_mode",
+          "type": "u8",
+          "description": "Trigger mode: 0=immediate, 1=after N cycles, 2=random within window"
+        },
+        {
+          "name": "trigger_value",
+          "type": "u32_le",
+          "description": "Trigger cycle count or random window in microseconds, depending on trigger_mode"
+        }
+      ],
+      "response": []
+    },
+    "noise_inject": {
+      "id": 27,
+      "driver": "fault",
+      "firmware_implemented": false,
+      "description": "Inject random edges/noise on a pin for a bounded duration",
+      "params": [
+        {
+          "name": "pin",
+          "type": "u8",
+          "description": "Output pin number"
+        },
+        {
+          "name": "duration_ms",
+          "type": "u32_le",
+          "description": "Noise injection duration in milliseconds"
+        },
+        {
+          "name": "edge_density_permille",
+          "type": "u16_le",
+          "description": "Random edge density/probability in permille (0-1000)"
+        }
+      ],
+      "response": []
+    },
+    "pwm_degraded": {
+      "id": 28,
+      "driver": "fault",
+      "firmware_implemented": false,
+      "description": "Generate PWM with randomized degraded frequency or duty cycle",
+      "params": [
+        {
+          "name": "pin",
+          "type": "u8",
+          "description": "Output pin number"
+        },
+        {
+          "name": "base_freq_hz",
+          "type": "u32_le",
+          "description": "Nominal PWM frequency in hertz"
+        },
+        {
+          "name": "min_duty_percent",
+          "type": "u8",
+          "description": "Minimum randomized duty cycle percent"
+        },
+        {
+          "name": "max_duty_percent",
+          "type": "u8",
+          "description": "Maximum randomized duty cycle percent"
+        },
+        {
+          "name": "randomization_mode",
+          "type": "u8",
+          "description": "Randomization mode bitmask: 0=none, 1=duty, 2=frequency, 3=both"
+        },
+        {
+          "name": "duration_ms",
+          "type": "u32_le",
+          "description": "Duration in milliseconds"
+        }
+      ],
+      "response": []
+    },
+    "uart_corrupt": {
+      "id": 29,
+      "driver": "uart",
+      "firmware_implemented": false,
+      "description": "Transmit UART bytes with deliberate corruption",
+      "params": [
+        {
+          "name": "corruption_mode",
+          "type": "u8",
+          "description": "Corruption mode: 0=wrong baud, 1=bit flip, 2=framing error, 3=truncation"
+        },
+        {
+          "name": "data",
+          "type": "bytes",
+          "description": "Payload bytes to corrupt and transmit"
+        }
+      ],
+      "response": []
     },
     "set_debug_level": {
       "id": 23,
