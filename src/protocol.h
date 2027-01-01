@@ -84,4 +84,7 @@ void ferqon_send_heartbeat(uint8_t state, uint32_t uptime_ms, uint8_t flags);
 void ferqon_send_log(const char *msg);
 void ferqon_send_log_bin(uint8_t subtype, const uint8_t *data, uint8_t data_len);
 
+/* Unsolicited event push (seq=0). Body is event-specific data after the u16 event id. */
+void ferqon_send_event(uint16_t event_id, const uint8_t *body, uint8_t body_len);
+
 #endif /* FERQON_PROTOCOL_H */

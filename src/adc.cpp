@@ -5,14 +5,6 @@
 #include "board_config.h"
 #include "ferqon_hal.h"
 
-/* Convert a raw ADC sample to millivolts using board-specific reference
- * voltage and resolution. Centralised here so adc_read and adc_expect
- * cannot drift apart. */
-static inline uint16_t adc_raw_to_mv(int raw) {
-    return (uint16_t)((raw * FERQON_ADC_VREF_MV) /
-                      ((1 << FERQON_ADC_RESOLUTION) - 1));
-}
-
 /* Validate an ADC channel and its backing pin. On failure, sends an
  * UNSUPPORTED_PIN error and returns true (rejected). On success returns
  * false and writes the resolved ADC pin to *out_pin. */
@@ -45,7 +37,7 @@ static bool adc_read_handler(uint8_t seq, uint8_t cmd_id,
         return true;
     }
 
-    uint16_t mv = adc_raw_to_mv(ferqon_hal_adc_read(adc_pin));
+    uint16_t mv = ferqon_adc_raw_to_mv(ferqon_hal_adc_read(adc_pin));
     wr_u16_le(response, mv);
     *response_len = 2;
     return true;
@@ -74,7 +66,7 @@ static bool adc_expect_handler(uint8_t seq, uint8_t cmd_id,
      * BLOCKING: no other commands or heartbeats processed during this. */
     unsigned long start = ferqon_hal_millis();
     while ((ferqon_hal_millis() - start) < timeout_ms) {
-        uint16_t mv = adc_raw_to_mv(ferqon_hal_adc_read(adc_pin));
+        uint16_t mv = ferqon_adc_raw_to_mv(ferqon_hal_adc_read(adc_pin));
         if (mv >= min_mv && mv <= max_mv) {
             response[0] = 1; /* Success */
             *response_len = 1;

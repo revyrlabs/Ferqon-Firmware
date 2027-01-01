@@ -747,7 +747,7 @@
     "capture_start": {
       "id": 30,
       "driver": "capture",
-      "firmware_implemented": false,
+      "firmware_implemented": true,
       "description": "Start streaming timestamped ADC and GPIO capture samples",
       "params": [
         {
@@ -791,7 +791,7 @@
     "capture_stop": {
       "id": 31,
       "driver": "capture",
-      "firmware_implemented": false,
+      "firmware_implemented": true,
       "description": "Stop an active signal capture stream",
       "params": [],
       "response": []
