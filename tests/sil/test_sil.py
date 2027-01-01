@@ -28,6 +28,7 @@ import sys
 import time
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent.parent
 START_BYTE = 0xAB
 
 PKT_REQUEST = 1
@@ -333,19 +334,25 @@ def parse_capture_samples(events):
         sequences.append(sequence)
         offset = 10
         for _ in range(adc_count):
+            delta = int.from_bytes(body[offset + 1 : offset + 5], "little")
+            if delta >= 0x80000000:
+                raise AssertionError(f"ADC sample timestamp wrapped backwards in batch {sequence}")
             adc.append(
                 {
                     "channel": body[offset],
-                    "timestamp_us": timestamp_us + int.from_bytes(body[offset + 1 : offset + 5], "little"),
+                    "timestamp_us": timestamp_us + delta,
                     "mv": int.from_bytes(body[offset + 5 : offset + 7], "little"),
                 }
             )
             offset += 7
         for _ in range(gpio_count):
+            delta = int.from_bytes(body[offset + 1 : offset + 5], "little")
+            if delta >= 0x80000000:
+                raise AssertionError(f"GPIO event timestamp wrapped backwards in batch {sequence}")
             gpio.append(
                 {
                     "pin": body[offset],
-                    "timestamp_us": timestamp_us + int.from_bytes(body[offset + 1 : offset + 5], "little"),
+                    "timestamp_us": timestamp_us + delta,
                     "event": body[offset + 5],
                 }
             )
@@ -372,6 +379,20 @@ def test_capture(sock: socket.socket, buf: bytearray):
         raise AssertionError("capture_start with an oversized ring buffer returned the wrong error")
 
     seq = 10
+    undersized_buffer = (
+        pack_u32_le(100)
+        + bytes([0])
+        + pack_u32_le((1 << pin) | (1 << 3))
+        + pack_u32_le(1)
+        + pack_u16_le(1)
+        + bytes([0, 0])
+    )
+    sock.sendall(encode_frame(seq, CMD["capture_start"], cmd_payload("capture_start", undersized_buffer)))
+    error = expect_error(sock, buf, seq, CMD["capture_start"], event_sink=events)
+    if len(error) < 2 or error[1] == 0:
+        raise AssertionError("capture_start with fewer ring entries than GPIO pins returned the wrong error")
+
+    seq = 11
     start_body = (
         pack_u32_le(100)
         + bytes([0x01])
@@ -384,11 +405,11 @@ def test_capture(sock: socket.socket, buf: bytearray):
     expect_done(sock, buf, seq, CMD["capture_start"], event_sink=events)
     print("[OK] capture_start")
 
-    seq = 11
+    seq = 12
     sock.sendall(encode_frame(seq, CMD["gpio_write"], cmd_payload("gpio_write", bytes([pin, 1]))))
     expect_done(sock, buf, seq, CMD["gpio_write"], event_sink=events)
 
-    seq = 12
+    seq = 13
     sock.sendall(encode_frame(seq, CMD["gpio_write"], cmd_payload("gpio_write", bytes([pin, 0]))))
     expect_done(sock, buf, seq, CMD["gpio_write"], event_sink=events)
 
@@ -401,7 +422,7 @@ def test_capture(sock: socket.socket, buf: bytearray):
         if rseq == 0:
             events.append((rcmd, payload))
 
-    seq = 13
+    seq = 14
     sock.sendall(encode_frame(seq, CMD["capture_stop"], cmd_payload("capture_stop")))
     expect_done(sock, buf, seq, CMD["capture_stop"], event_sink=events)
 
@@ -417,6 +438,9 @@ def test_capture(sock: socket.socket, buf: bytearray):
     pin_events = [sample["event"] for sample in gpio if sample["pin"] == pin]
     if 2 not in pin_events or 3 not in pin_events:
         raise AssertionError(f"missing rising/falling GPIO capture events: {pin_events}")
+    capture_source = (ROOT / "src" / "capture.cpp").read_text(encoding="utf-8")
+    if "ferqon_hal_gpio_set_mode" in capture_source:
+        raise AssertionError("capture must not reconfigure selected GPIO pin modes")
     print("[OK] capture sample stream")
 
 

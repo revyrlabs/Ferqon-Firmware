@@ -141,7 +141,6 @@ static void enqueue_initial_gpio_levels(uint32_t timestamp_us) {
 static void capture_arm(uint32_t timestamp_us) {
     s_triggered = true;
     s_collecting = true;
-    s_start_us = timestamp_us;
     s_next_sample_us = timestamp_us;
     enqueue_initial_gpio_levels(timestamp_us);
 }
@@ -251,13 +250,13 @@ void ferqon_capture_service(void) {
     if (s_collecting && s_triggered) {
         capture_poll_gpio(now);
         if (time_reached(now, s_next_sample_us)) {
-            uint32_t timestamp = s_next_sample_us;
             s_next_sample_us += s_interval_us;
-            capture_sample_adc(timestamp);
+            capture_sample_adc(now);
         }
-        if (s_duration_us != 0 && (uint32_t)(now - s_start_us) >= s_duration_us) {
-            capture_stop_collecting();
-        }
+    }
+
+    if (s_duration_us != 0 && (uint32_t)(now - s_start_us) >= s_duration_us) {
+        capture_stop_collecting();
     }
 
     capture_drain();
@@ -286,8 +285,13 @@ static bool capture_start_handler(uint8_t seq, uint8_t cmd_id,
     uint8_t trigger_mode = params[15];
     uint8_t trigger_pin = params[16];
 
+    uint8_t gpio_count = 0;
+    for (uint8_t pin = 0; pin < 32; pin++) {
+        if ((gpio_mask & (1UL << pin)) != 0) gpio_count++;
+    }
     if (sample_rate_hz == 0 || sample_rate_hz > FERQON_CAPTURE_MAX_RATE_HZ ||
         buffer_size == 0 || buffer_size > FERQON_CAPTURE_RING_USABLE ||
+        buffer_size < gpio_count ||
         (adc_mask == 0 && gpio_mask == 0) || trigger_mode > 2 || trigger_pin >= 32) {
         REPLY_INVALID_PARAMS(seq, cmd_id);
     }
@@ -298,10 +302,10 @@ static bool capture_start_handler(uint8_t seq, uint8_t cmd_id,
         return true;
     }
 
+    /* Capture pins in their configured mode. Reconfiguring them as plain
+     * inputs would disturb outputs and pull-up/pull-down bias owned by the
+     * user's test setup. */
     for (uint8_t pin = 0; pin < 32; pin++) {
-        if ((gpio_mask & (1UL << pin)) != 0) {
-            ferqon_hal_gpio_set_mode(pin, FERQON_GPIO_INPUT);
-        }
         s_gpio_last[pin] = FERQON_CAPTURE_UNKNOWN_LEVEL;
     }
 
@@ -320,6 +324,7 @@ static bool capture_start_handler(uint8_t seq, uint8_t cmd_id,
     s_active = true;
 
     uint32_t now = (uint32_t)ferqon_hal_micros();
+    s_start_us = now;
     if (trigger_mode == 0) {
         capture_arm(now);
     } else {
