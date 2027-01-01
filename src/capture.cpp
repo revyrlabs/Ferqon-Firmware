@@ -291,9 +291,10 @@ static bool capture_start_handler(uint8_t seq, uint8_t cmd_id,
     for (uint8_t pin = 0; pin < 32; pin++) {
         if ((gpio_mask & (1UL << pin)) != 0) gpio_count++;
     }
+    uint8_t min_buffer_entries = (uint8_t)(gpio_count + (trigger_mode == 0 ? 0 : 1));
     if (sample_rate_hz == 0 || sample_rate_hz > FERQON_CAPTURE_MAX_RATE_HZ ||
         buffer_size == 0 || buffer_size > FERQON_CAPTURE_RING_USABLE ||
-        buffer_size < gpio_count ||
+        buffer_size < min_buffer_entries ||
         (adc_mask == 0 && gpio_mask == 0) || trigger_mode > 2 || trigger_pin >= 32) {
         REPLY_INVALID_PARAMS(seq, cmd_id);
     }

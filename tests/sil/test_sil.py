@@ -393,6 +393,20 @@ def test_capture(sock: socket.socket, buf: bytearray):
         raise AssertionError("capture_start with fewer ring entries than GPIO pins returned the wrong error")
 
     seq = 11
+    edge_needs_trigger_slot = (
+        pack_u32_le(100)
+        + bytes([0])
+        + pack_u32_le(1 << pin)
+        + pack_u32_le(1)
+        + pack_u16_le(1)
+        + bytes([1, pin])
+    )
+    sock.sendall(encode_frame(seq, CMD["capture_start"], cmd_payload("capture_start", edge_needs_trigger_slot)))
+    error = expect_error(sock, buf, seq, CMD["capture_start"], event_sink=events)
+    if len(error) < 2 or error[1] == 0:
+        raise AssertionError("edge capture without ring space for the trigger event returned the wrong error")
+
+    seq = 12
     start_body = (
         pack_u32_le(100)
         + bytes([0x01])
@@ -405,11 +419,11 @@ def test_capture(sock: socket.socket, buf: bytearray):
     expect_done(sock, buf, seq, CMD["capture_start"], event_sink=events)
     print("[OK] capture_start")
 
-    seq = 12
+    seq = 13
     sock.sendall(encode_frame(seq, CMD["gpio_write"], cmd_payload("gpio_write", bytes([pin, 1]))))
     expect_done(sock, buf, seq, CMD["gpio_write"], event_sink=events)
 
-    seq = 13
+    seq = 14
     sock.sendall(encode_frame(seq, CMD["gpio_write"], cmd_payload("gpio_write", bytes([pin, 0]))))
     expect_done(sock, buf, seq, CMD["gpio_write"], event_sink=events)
 
@@ -422,7 +436,7 @@ def test_capture(sock: socket.socket, buf: bytearray):
         if rseq == 0:
             events.append((rcmd, payload))
 
-    seq = 14
+    seq = 15
     sock.sendall(encode_frame(seq, CMD["capture_stop"], cmd_payload("capture_stop")))
     expect_done(sock, buf, seq, CMD["capture_stop"], event_sink=events)
 
@@ -443,11 +457,11 @@ def test_capture(sock: socket.socket, buf: bytearray):
         raise AssertionError("capture must not reconfigure selected GPIO pin modes")
     print("[OK] capture sample stream")
 
-    seq = 15
+    seq = 16
     sock.sendall(encode_frame(seq, CMD["gpio_write"], cmd_payload("gpio_write", bytes([pin, 0]))))
     expect_done(sock, buf, seq, CMD["gpio_write"], event_sink=events)
 
-    seq = 16
+    seq = 17
     edge_start = (
         pack_u32_le(100)
         + bytes([0x01])
@@ -461,7 +475,7 @@ def test_capture(sock: socket.socket, buf: bytearray):
     time.sleep(0.12)
     event_count_before_trigger = len(events)
 
-    seq = 17
+    seq = 18
     sock.sendall(encode_frame(seq, CMD["gpio_write"], cmd_payload("gpio_write", bytes([pin, 1]))))
     expect_done(sock, buf, seq, CMD["gpio_write"], event_sink=events)
 
@@ -476,7 +490,7 @@ def test_capture(sock: socket.socket, buf: bytearray):
     if len(events) == event_count_before_trigger:
         raise AssertionError("edge-triggered capture expired before the trigger edge")
 
-    seq = 18
+    seq = 19
     sock.sendall(encode_frame(seq, CMD["capture_stop"], cmd_payload("capture_stop")))
     expect_done(sock, buf, seq, CMD["capture_stop"], event_sink=events)
     print("[OK] edge-triggered capture waits for trigger")
