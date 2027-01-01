@@ -141,6 +141,7 @@ static void enqueue_initial_gpio_levels(uint32_t timestamp_us) {
 static void capture_arm(uint32_t timestamp_us) {
     s_triggered = true;
     s_collecting = true;
+    s_start_us = timestamp_us;
     s_next_sample_us = timestamp_us;
     enqueue_initial_gpio_levels(timestamp_us);
 }
@@ -255,7 +256,8 @@ void ferqon_capture_service(void) {
         }
     }
 
-    if (s_duration_us != 0 && (uint32_t)(now - s_start_us) >= s_duration_us) {
+    if (s_collecting && s_triggered && s_duration_us != 0 &&
+        (uint32_t)(now - s_start_us) >= s_duration_us) {
         capture_stop_collecting();
     }
 
@@ -320,11 +322,12 @@ static bool capture_start_handler(uint8_t seq, uint8_t cmd_id,
     s_duration_us = duration_ms * 1000UL;
     s_capacity = buffer_size;
     s_triggered = false;
-    s_collecting = false;
+    /* Stay open while waiting for an edge trigger; otherwise the drain
+     * finalizer would see an empty ring and retire the capture immediately. */
+    s_collecting = true;
     s_active = true;
 
     uint32_t now = (uint32_t)ferqon_hal_micros();
-    s_start_us = now;
     if (trigger_mode == 0) {
         capture_arm(now);
     } else {

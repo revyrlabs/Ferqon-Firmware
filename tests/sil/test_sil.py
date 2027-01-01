@@ -443,6 +443,44 @@ def test_capture(sock: socket.socket, buf: bytearray):
         raise AssertionError("capture must not reconfigure selected GPIO pin modes")
     print("[OK] capture sample stream")
 
+    seq = 15
+    sock.sendall(encode_frame(seq, CMD["gpio_write"], cmd_payload("gpio_write", bytes([pin, 0]))))
+    expect_done(sock, buf, seq, CMD["gpio_write"], event_sink=events)
+
+    seq = 16
+    edge_start = (
+        pack_u32_le(100)
+        + bytes([0x01])
+        + pack_u32_le(1 << pin)
+        + pack_u32_le(80)
+        + pack_u16_le(64)
+        + bytes([1, pin])
+    )
+    sock.sendall(encode_frame(seq, CMD["capture_start"], cmd_payload("capture_start", edge_start)))
+    expect_done(sock, buf, seq, CMD["capture_start"], event_sink=events)
+    time.sleep(0.12)
+    event_count_before_trigger = len(events)
+
+    seq = 17
+    sock.sendall(encode_frame(seq, CMD["gpio_write"], cmd_payload("gpio_write", bytes([pin, 1]))))
+    expect_done(sock, buf, seq, CMD["gpio_write"], event_sink=events)
+
+    deadline = time.monotonic() + 0.8
+    while time.monotonic() < deadline and len(events) == event_count_before_trigger:
+        try:
+            rseq, rcmd, payload = recv_response(sock, buf, timeout_s=0.2)
+        except TimeoutError:
+            continue
+        if rseq == 0:
+            events.append((rcmd, payload))
+    if len(events) == event_count_before_trigger:
+        raise AssertionError("edge-triggered capture expired before the trigger edge")
+
+    seq = 18
+    sock.sendall(encode_frame(seq, CMD["capture_stop"], cmd_payload("capture_stop")))
+    expect_done(sock, buf, seq, CMD["capture_stop"], event_sink=events)
+    print("[OK] edge-triggered capture waits for trigger")
+
 
 def main() -> int:
     host = sys.argv[1] if len(sys.argv) > 1 else "127.0.0.1"

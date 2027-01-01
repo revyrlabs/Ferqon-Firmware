@@ -768,7 +768,7 @@
         {
           "name": "duration_ms",
           "type": "u32_le",
-          "description": "Capture duration in milliseconds from capture_start acknowledgement; 0 means continuous until capture_stop"
+          "description": "Capture duration in milliseconds after the trigger edge, or from capture_start acknowledgement in immediate mode; 0 means continuous until capture_stop"
         },
         {
           "name": "buffer_size",
