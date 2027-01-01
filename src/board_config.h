@@ -20,6 +20,12 @@
 #define FERQON_ADC_CHANNEL_MAX  (FERQON_ADC_PIN_COUNT - 1)
 #define FERQON_ADC_PIN(channel) (FERQON_ADC_PINS[channel])
 
+/* Shared ADC conversion used by one-shot reads and streamed capture. */
+static inline uint16_t ferqon_adc_raw_to_mv(int raw) {
+    return (uint16_t)((raw * FERQON_ADC_VREF_MV) /
+                      ((1 << FERQON_ADC_RESOLUTION) - 1));
+}
+
 /* Compile-time assertions to catch configuration errors. */
 #if FERQON_PIN_MAX < 0 || FERQON_PIN_MAX > 255
     #error "FERQON_PIN_MAX must be between 0 and 255"

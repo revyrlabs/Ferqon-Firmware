@@ -743,6 +743,64 @@
       "description": "Reboot the MCU into its USB bootloader (e.g. RP2040 BOOTSEL)",
       "params": [],
       "response": []
+    },
+    "capture_start": {
+      "id": 30,
+      "driver": "capture",
+      "firmware_implemented": true,
+      "description": "Start streaming timestamped ADC and GPIO capture samples",
+      "params": [
+        {
+          "name": "sample_rate_hz",
+          "type": "u32_le",
+          "description": "Requested sample rate in hertz"
+        },
+        {
+          "name": "adc_channel_mask",
+          "type": "u8",
+          "description": "Bit mask of ADC channels to capture"
+        },
+        {
+          "name": "gpio_pin_mask",
+          "type": "u32_le",
+          "description": "Bit mask of GPIO pin numbers to capture"
+        },
+        {
+          "name": "duration_ms",
+          "type": "u32_le",
+          "description": "Capture duration in milliseconds after the trigger edge, or from capture_start acknowledgement in immediate mode; 0 means continuous until capture_stop"
+        },
+        {
+          "name": "buffer_size",
+          "type": "u16_le",
+          "description": "Firmware ring-buffer capacity in samples"
+        },
+        {
+          "name": "trigger_mode",
+          "type": "u8",
+          "description": "0=start immediately, 1=wait for rising edge, 2=wait for falling edge"
+        },
+        {
+          "name": "trigger_pin",
+          "type": "u8",
+          "description": "GPIO pin used for edge triggering; ignored when trigger_mode is immediate"
+        }
+      ],
+      "response": []
+    },
+    "capture_stop": {
+      "id": 31,
+      "driver": "capture",
+      "firmware_implemented": true,
+      "description": "Stop an active signal capture stream",
+      "params": [],
+      "response": []
+    }
+  },
+  "capture_events": {
+    "SAMPLES": {
+      "id": 1,
+      "description": "Batched capture samples sent as EVENT packets. EVENT payload begins with u16_le event_id. Event body layout: u32_le sequence, u32_le timestamp_us, u8 adc_count, u8 gpio_count, then ADC entries (u8 channel, u32_le timestamp_delta_us, u16_le millivolts), then GPIO entries (u8 pin, u32_le timestamp_delta_us, u8 event). GPIO event values: 0=low, 1=high, 2=rising edge, 3=falling edge."
     }
   }
 }

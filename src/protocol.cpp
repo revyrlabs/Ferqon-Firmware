@@ -134,6 +134,19 @@ void ferqon_send_log_bin(uint8_t subtype, const uint8_t *data, uint8_t data_len)
     ferqon_send_frame(FERQON_SEQ_UNSOLICITED, 0, prefix, sizeof(prefix), data, data_len);
 }
 
+/* Send structured event. Payload: [PKT_EVENT][u16_le event_id][event_body...] */
+void ferqon_send_event(uint16_t event_id, const uint8_t *body, uint8_t body_len) {
+    uint8_t prefix[3] = {
+        FERQON_PKT_EVENT,
+        (uint8_t)(event_id & 0xFF),
+        (uint8_t)((event_id >> 8) & 0xFF)
+    };
+    if ((size_t)body_len + sizeof(prefix) > FERQON_MAX_PAYLOAD_BYTES) {
+        body_len = (uint8_t)(FERQON_MAX_PAYLOAD_BYTES - sizeof(prefix));
+    }
+    ferqon_send_frame(FERQON_SEQ_UNSOLICITED, 0, prefix, sizeof(prefix), body, body_len);
+}
+
 /* ---------------------------------------------------------------- Parser */
 
 void ferqon_parser_init(ferqon_parser_t *parser) {

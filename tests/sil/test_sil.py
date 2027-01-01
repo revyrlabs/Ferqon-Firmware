@@ -28,11 +28,14 @@ import sys
 import time
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent.parent
 START_BYTE = 0xAB
 
 PKT_REQUEST = 1
 PKT_DONE = 3
 PKT_ERROR = 4
+PKT_EVENT = 6
+CAPTURE_EVENT_SAMPLES = 1
 
 
 def _load_cmd_ids():
@@ -127,7 +130,7 @@ def recv_response(sock: socket.socket, buf: bytearray, timeout_s: float = 2.0):
     raise TimeoutError("Timed out waiting for a valid frame")
 
 
-def expect_done(sock: socket.socket, buf: bytearray, seq: int, cmd_id: int, body_check=None, timeout_s: float = 5.0):
+def expect_done(sock: socket.socket, buf: bytearray, seq: int, cmd_id: int, body_check=None, timeout_s: float = 5.0, event_sink=None):
     """Receive frames until we get a DONE response for the given seq/cmd."""
     deadline = time.monotonic() + timeout_s
     while True:
@@ -136,7 +139,9 @@ def expect_done(sock: socket.socket, buf: bytearray, seq: int, cmd_id: int, body
             raise TimeoutError(f"Timed out waiting for DONE response to seq={seq} cmd={cmd_id}")
         rseq, rcmd, payload = recv_response(sock, buf, timeout_s=remaining)
         if rseq == 0:
-            # Unsolicited heartbeat/log/event — ignore.
+            # Unsolicited heartbeat/log/event — collect capture events when requested.
+            if event_sink is not None:
+                event_sink.append((rcmd, payload))
             continue
         if rseq != seq:
             raise AssertionError(f"expected seq={seq}, got seq={rseq}")
@@ -151,6 +156,25 @@ def expect_done(sock: socket.socket, buf: bytearray, seq: int, cmd_id: int, body
             )
         if body_check is not None:
             body_check(payload[1:])
+        return payload
+
+
+def expect_error(sock: socket.socket, buf: bytearray, seq: int, cmd_id: int, timeout_s: float = 5.0, event_sink=None):
+    """Receive frames until we get an ERROR response for the given seq/cmd."""
+    deadline = time.monotonic() + timeout_s
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError(f"Timed out waiting for ERROR response to seq={seq} cmd={cmd_id}")
+        rseq, rcmd, payload = recv_response(sock, buf, timeout_s=remaining)
+        if rseq == 0:
+            if event_sink is not None:
+                event_sink.append((rcmd, payload))
+            continue
+        if rseq != seq or rcmd != cmd_id:
+            raise AssertionError(f"unexpected response seq={rseq} cmd={rcmd}")
+        if not payload or payload[0] != PKT_ERROR:
+            raise AssertionError(f"expected PKT_ERROR ({PKT_ERROR}), got {payload[0] if payload else 'empty'}")
         return payload
 
 
@@ -288,6 +312,190 @@ def test_pulse(sock: socket.socket, buf: bytearray):
     print("[OK] pulse_measure")
 
 
+def parse_capture_samples(events):
+    """Decode SAMPLES event frames collected from unsolicited seq=0 traffic."""
+    adc = []
+    gpio = []
+    sequences = []
+    for _cmd, payload in events:
+        if len(payload) < 13 or payload[0] != PKT_EVENT:
+            continue
+        event_id = payload[1] | (payload[2] << 8)
+        if event_id != CAPTURE_EVENT_SAMPLES:
+            continue
+        body = payload[3:]
+        sequence = int.from_bytes(body[0:4], "little")
+        timestamp_us = int.from_bytes(body[4:8], "little")
+        adc_count = body[8]
+        gpio_count = body[9]
+        expected = 10 + adc_count * 7 + gpio_count * 6
+        if len(body) != expected:
+            raise AssertionError(f"capture event length mismatch: got {len(body)}, expected {expected}")
+        sequences.append(sequence)
+        offset = 10
+        for _ in range(adc_count):
+            delta = int.from_bytes(body[offset + 1 : offset + 5], "little")
+            if delta >= 0x80000000:
+                raise AssertionError(f"ADC sample timestamp wrapped backwards in batch {sequence}")
+            adc.append(
+                {
+                    "channel": body[offset],
+                    "timestamp_us": timestamp_us + delta,
+                    "mv": int.from_bytes(body[offset + 5 : offset + 7], "little"),
+                }
+            )
+            offset += 7
+        for _ in range(gpio_count):
+            delta = int.from_bytes(body[offset + 1 : offset + 5], "little")
+            if delta >= 0x80000000:
+                raise AssertionError(f"GPIO event timestamp wrapped backwards in batch {sequence}")
+            gpio.append(
+                {
+                    "pin": body[offset],
+                    "timestamp_us": timestamp_us + delta,
+                    "event": body[offset + 5],
+                }
+            )
+            offset += 6
+    return sequences, adc, gpio
+
+
+def test_capture(sock: socket.socket, buf: bytearray):
+    pin = 2
+    events = []
+
+    seq = 9
+    too_large_buffer = (
+        pack_u32_le(100)
+        + bytes([0x01])
+        + pack_u32_le(0)
+        + pack_u32_le(1)
+        + pack_u16_le(1024)
+        + bytes([0, 0])
+    )
+    sock.sendall(encode_frame(seq, CMD["capture_start"], cmd_payload("capture_start", too_large_buffer)))
+    error = expect_error(sock, buf, seq, CMD["capture_start"], event_sink=events)
+    if len(error) < 2 or error[1] == 0:
+        raise AssertionError("capture_start with an oversized ring buffer returned the wrong error")
+
+    seq = 10
+    undersized_buffer = (
+        pack_u32_le(100)
+        + bytes([0])
+        + pack_u32_le((1 << pin) | (1 << 3))
+        + pack_u32_le(1)
+        + pack_u16_le(1)
+        + bytes([0, 0])
+    )
+    sock.sendall(encode_frame(seq, CMD["capture_start"], cmd_payload("capture_start", undersized_buffer)))
+    error = expect_error(sock, buf, seq, CMD["capture_start"], event_sink=events)
+    if len(error) < 2 or error[1] == 0:
+        raise AssertionError("capture_start with fewer ring entries than GPIO pins returned the wrong error")
+
+    seq = 11
+    edge_needs_trigger_slot = (
+        pack_u32_le(100)
+        + bytes([0])
+        + pack_u32_le(1 << pin)
+        + pack_u32_le(1)
+        + pack_u16_le(1)
+        + bytes([1, pin])
+    )
+    sock.sendall(encode_frame(seq, CMD["capture_start"], cmd_payload("capture_start", edge_needs_trigger_slot)))
+    error = expect_error(sock, buf, seq, CMD["capture_start"], event_sink=events)
+    if len(error) < 2 or error[1] == 0:
+        raise AssertionError("edge capture without ring space for the trigger event returned the wrong error")
+
+    seq = 12
+    start_body = (
+        pack_u32_le(100)
+        + bytes([0x01])
+        + pack_u32_le(1 << pin)
+        + pack_u32_le(0)
+        + pack_u16_le(64)
+        + bytes([0, 0])
+    )
+    sock.sendall(encode_frame(seq, CMD["capture_start"], cmd_payload("capture_start", start_body)))
+    expect_done(sock, buf, seq, CMD["capture_start"], event_sink=events)
+    print("[OK] capture_start")
+
+    seq = 13
+    sock.sendall(encode_frame(seq, CMD["gpio_write"], cmd_payload("gpio_write", bytes([pin, 1]))))
+    expect_done(sock, buf, seq, CMD["gpio_write"], event_sink=events)
+
+    seq = 14
+    sock.sendall(encode_frame(seq, CMD["gpio_write"], cmd_payload("gpio_write", bytes([pin, 0]))))
+    expect_done(sock, buf, seq, CMD["gpio_write"], event_sink=events)
+
+    deadline = time.monotonic() + 2.0
+    while time.monotonic() < deadline:
+        sequences, adc, gpio = parse_capture_samples(events)
+        if adc and any(sample["event"] == 2 for sample in gpio) and any(sample["event"] == 3 for sample in gpio):
+            break
+        rseq, rcmd, payload = recv_response(sock, buf, timeout_s=0.3)
+        if rseq == 0:
+            events.append((rcmd, payload))
+
+    seq = 15
+    sock.sendall(encode_frame(seq, CMD["capture_stop"], cmd_payload("capture_stop")))
+    expect_done(sock, buf, seq, CMD["capture_stop"], event_sink=events)
+
+    sequences, adc, gpio = parse_capture_samples(events)
+    if not sequences:
+        raise AssertionError("no capture SAMPLES events received")
+    if sequences != sorted(sequences):
+        raise AssertionError(f"capture sequences not monotonic: {sequences}")
+    if not adc:
+        raise AssertionError("capture emitted no ADC samples")
+    if not all(sample["channel"] == 0 and 0 <= sample["mv"] <= 3300 for sample in adc):
+        raise AssertionError(f"invalid ADC capture samples: {adc[:4]}")
+    pin_events = [sample["event"] for sample in gpio if sample["pin"] == pin]
+    if 2 not in pin_events or 3 not in pin_events:
+        raise AssertionError(f"missing rising/falling GPIO capture events: {pin_events}")
+    capture_source = (ROOT / "src" / "capture.cpp").read_text(encoding="utf-8")
+    if "ferqon_hal_gpio_set_mode" in capture_source:
+        raise AssertionError("capture must not reconfigure selected GPIO pin modes")
+    print("[OK] capture sample stream")
+
+    seq = 16
+    sock.sendall(encode_frame(seq, CMD["gpio_write"], cmd_payload("gpio_write", bytes([pin, 0]))))
+    expect_done(sock, buf, seq, CMD["gpio_write"], event_sink=events)
+
+    seq = 17
+    edge_start = (
+        pack_u32_le(100)
+        + bytes([0x01])
+        + pack_u32_le(1 << pin)
+        + pack_u32_le(80)
+        + pack_u16_le(64)
+        + bytes([1, pin])
+    )
+    sock.sendall(encode_frame(seq, CMD["capture_start"], cmd_payload("capture_start", edge_start)))
+    expect_done(sock, buf, seq, CMD["capture_start"], event_sink=events)
+    time.sleep(0.12)
+    event_count_before_trigger = len(events)
+
+    seq = 18
+    sock.sendall(encode_frame(seq, CMD["gpio_write"], cmd_payload("gpio_write", bytes([pin, 1]))))
+    expect_done(sock, buf, seq, CMD["gpio_write"], event_sink=events)
+
+    deadline = time.monotonic() + 0.8
+    while time.monotonic() < deadline and len(events) == event_count_before_trigger:
+        try:
+            rseq, rcmd, payload = recv_response(sock, buf, timeout_s=0.2)
+        except TimeoutError:
+            continue
+        if rseq == 0:
+            events.append((rcmd, payload))
+    if len(events) == event_count_before_trigger:
+        raise AssertionError("edge-triggered capture expired before the trigger edge")
+
+    seq = 19
+    sock.sendall(encode_frame(seq, CMD["capture_stop"], cmd_payload("capture_stop")))
+    expect_done(sock, buf, seq, CMD["capture_stop"], event_sink=events)
+    print("[OK] edge-triggered capture waits for trigger")
+
+
 def main() -> int:
     host = sys.argv[1] if len(sys.argv) > 1 else "127.0.0.1"
     port = int(sys.argv[2]) if len(sys.argv) > 2 else int(os.environ.get("FERQON_SIL_PORT", "3333"))
@@ -296,7 +504,7 @@ def main() -> int:
         print("ERROR: could not load command IDs from src/ferqon_commands.h", file=sys.stderr)
         return 1
 
-    required = ["ping", "echo", "device_info", "driver_info", "gpio_read", "gpio_write", "adc_read", "pulse_measure"]
+    required = ["ping", "echo", "device_info", "driver_info", "gpio_read", "gpio_write", "adc_read", "pulse_measure", "capture_start", "capture_stop"]
     missing = [c for c in required if c not in CMD]
     if missing:
         print(f"ERROR: missing command IDs: {missing}", file=sys.stderr)
@@ -315,6 +523,7 @@ def main() -> int:
         test_gpio(sock, buf)
         test_adc(sock, buf)
         test_pulse(sock, buf)
+        test_capture(sock, buf)
 
     print("[PASS] SIL health-check suite passed")
     return 0

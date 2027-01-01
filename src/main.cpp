@@ -8,6 +8,7 @@
 #include "dispatcher.h"
 #include "app_state.h"
 #include "ferqon_log.h"
+#include "capture.h"
 #include "production_config.h"
 
 ferqon_parser_t parser;
@@ -55,6 +56,8 @@ FERQON_ARDUINO_ENTRY_LINKAGE void loop() {
             ferqon_dispatch_request(&req);
         }
     }
+
+    ferqon_capture_service();
 
     // Send periodic heartbeat
     if (now - last_heartbeat_ms >= FERQON_HEARTBEAT_INTERVAL_MS) {

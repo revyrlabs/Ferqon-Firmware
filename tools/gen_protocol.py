@@ -163,6 +163,12 @@ def generate_c_header(data: dict) -> str:
     for name, val in sorted(data["packet_types"].items(), key=lambda x: x[1]):
         lines.append(f"#define FERQON_PKT_{name:<20} {val}")
 
+    capture_events = data.get("capture_events", {})
+    if capture_events:
+        lines += ["", "/* ----------------------------------------------------- Capture events */", ""]
+        for name, info in sorted(capture_events.items(), key=lambda x: x[1].get("id", 0)):
+            lines.append(f"#define FERQON_CAPTURE_EVENT_{name:<16} {int(info.get('id', 0))}")
+
     lines += [
         "",
         "/* ----------------------------------------------------------- Commands */",

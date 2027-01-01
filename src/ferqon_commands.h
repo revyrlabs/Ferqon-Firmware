@@ -42,6 +42,10 @@
 #define FERQON_PKT_EVENT                6
 #define FERQON_PKT_LOG                  7
 
+/* ----------------------------------------------------- Capture events */
+
+#define FERQON_CAPTURE_EVENT_SAMPLES          1
+
 /* ----------------------------------------------------------- Commands */
 
 #define FERQON_CMD_PIN_MODE            1
@@ -66,11 +70,13 @@
 #define FERQON_CMD_NOISE_INJECT        27
 #define FERQON_CMD_PWM_DEGRADED        28
 #define FERQON_CMD_UART_CORRUPT        29
+#define FERQON_CMD_CAPTURE_START       30
+#define FERQON_CMD_CAPTURE_STOP        31
 
 /* ------------------------------------------------ Dispatcher sizing */
-#define FERQON_MAX_COMMAND_ID           29
-#define FERQON_COMMAND_ID_COUNT         30
-#define FERQON_MAX_DRIVERS              13
+#define FERQON_MAX_COMMAND_ID           31
+#define FERQON_COMMAND_ID_COUNT         32
+#define FERQON_MAX_DRIVERS              14
 
 /* --------------------------------------- Driver command masks (from SSOT) */
 /* One bit per command id handled by the named driver.                    */
@@ -79,6 +85,7 @@
 
 #define FERQON_DRIVER_CMD_MASK_ADC             (((uint64_t)1 << FERQON_CMD_ADC_READ) | ((uint64_t)1 << FERQON_CMD_ADC_EXPECT))
 #define FERQON_DRIVER_CMD_MASK_CAPABILITIES    ((uint64_t)1 << FERQON_CMD_CAPABILITIES)
+#define FERQON_DRIVER_CMD_MASK_CAPTURE         (((uint64_t)1 << FERQON_CMD_CAPTURE_START) | ((uint64_t)1 << FERQON_CMD_CAPTURE_STOP))
 #define FERQON_DRIVER_CMD_MASK_DEBUG           ((uint64_t)1 << FERQON_CMD_SET_DEBUG_LEVEL)
 #define FERQON_DRIVER_CMD_MASK_DEVICE_INFO     ((uint64_t)1 << FERQON_CMD_DEVICE_INFO)
 #define FERQON_DRIVER_CMD_MASK_DRIVER_CALL     ((uint64_t)1 << FERQON_CMD_DRIVER_CALL)
